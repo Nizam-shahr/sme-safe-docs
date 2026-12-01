@@ -49,5 +49,5 @@ jobs:
       - run: npm ci
       - run: npx eslint .
       - run: npx prettier --check .
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
       - run: npx vitest run
