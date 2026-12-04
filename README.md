@@ -81,7 +81,7 @@ Results will be published in [docs/evaluation.md](docs/evaluation.md), generated
 
 ## Getting started
 
-Requirements: Python 3.12, Node.js 20 or newer, Git. Docker is needed from the database stage onwards.
+Requirements: Python 3.12, Node.js 20 or newer, Git. Docker Desktop is needed to run the full stack.
 
 ```bash
 git clone https://github.com/Nizam-shahr/sme-safe-docs.git
@@ -106,7 +106,31 @@ npm test
 npm run dev                         # http://localhost:3000
 ```
 
-The exact checks CI runs are in [.github/workflows/ci.yml](.github/workflows/ci.yml). A one-command `docker compose up` setup arrives with the database stage.
+## Git hooks and CI
+
+Install the local Git hooks once, from the repo root (after the backend venv and `npm ci` in `frontend/`):
+
+```bash
+backend/.venv/Scripts/pre-commit install     # macOS/Linux: backend/.venv/bin/pre-commit install
+```
+
+- On `git commit`: ruff, mypy, vulture, bandit, eslint, prettier and tsc, for the part of the repo you changed.
+- On `git push`: pytest (with coverage) and vitest.
+- GitHub Actions runs every backend and frontend check on each pull request and on `main`; the exact steps are in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+This repo expects LF line endings. On Windows, run `git config core.autocrlf false` in the repo before checking files out, or Prettier will reject CRLF files.
+
+## Running the stack
+
+Requires Docker Desktop. From the repo root:
+
+```bash
+cp .env.example .env      # then change the passwords
+docker compose up --build
+```
+
+- Web: http://localhost:3000 (the home page shows "API: ok" when the backend is reachable)
+- API: http://localhost:8000/health
 
 ## Project structure
 
@@ -116,31 +140,3 @@ frontend/       Next.js app: login, ask, workspace, documents, review, audit
 policy_packs/   YAML policy packs per sector
 docs/           roadmap, decisions, architecture, threat model, evaluation, design system
 ```
-
-## Progress
-
-- [x] Repository structure and documentation skeleton
-- [x] Backend tooling: FastAPI, strict typing, linting, tests, security scanning
-- [x] Frontend tooling: Next.js, TypeScript strict, ESLint, Prettier, Vitest
-- [x] Continuous integration, pre-commit and Claude Code hooks
-- [ ] Database, row-level security and authentication
-- [ ] Policy packs, ingestion and personal data masking
-- [ ] Label suggestions and cited question answering
-- [ ] AI workspace: tasks, templates, memo drafting, export
-- [ ] Frontend screens and end-to-end tests
-- [ ] Security test suite, evaluation and mislabelling experiment
-- [ ] Release v0.1.0
-
-The full day-by-day plan is in [docs/ROADMAP.md](docs/ROADMAP.md); daily progress is logged in [docs/progress.md](docs/progress.md), and design decisions in [docs/decisions.md](docs/decisions.md).
-
-## Data and privacy
-
-This repository contains **synthetic data only**. Brindley Bakeries Ltd, its staff and its documents are fictional and were written for this project. No real personal or company data is used, and no secrets are committed (see `.env.example`).
-
-## How it is built
-
-Development follows a fixed workflow: one roadmap day, one goal, one branch and one pull request; tests first for anything touching security, access control or personal data; and all checks green before merging. AI coding assistance (Claude Code) is used under written project rules in [CLAUDE.md](CLAUDE.md), with every change reviewed by the author.
-
-## Author
-
-**Shahruddeen Nizamuddeen Muhammad**, MSc Artificial Intelligence for Business, The University of Law (Birmingham, UK).

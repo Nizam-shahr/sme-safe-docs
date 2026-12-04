@@ -9,6 +9,9 @@ description = "SafeDocs API: privacy-first AI workspace for SMEs"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
+    # FastAPI 0.165.1 crashes on opentelemetry-api 1.46 (get_logger version became keyword-only).
+    "opentelemetry-api<1.46",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
