@@ -23,3 +23,8 @@ Record each design decision: date, decision, why, alternatives considered.
 - **Why:** uvicorn is the standard ASGI server for FastAPI and the smallest addition (`fastapi[standard]` pulls in much more). Health-gated startup keeps the web app from showing "unavailable" while the API is still booting.
 - **Open for Day 7:** whether `safedocs_owner` should stay the cluster superuser or become a non-superuser owner created by a separate admin role.
 - **Alternatives:** `fastapi run` via `fastapi[standard]` (rejected: extra dependencies); exposing Postgres on a host port (not needed yet).
+
+## 2026-12-04: Pin opentelemetry-api below 1.46
+- **Decision:** `opentelemetry-api<1.46` in the backend's runtime dependencies.
+- **Why:** opentelemetry-api 1.46.0 (released 2026-12-04) made `get_logger`'s `version` argument keyword-only. FastAPI 0.165.1 still passes it positionally, so every request fails with a `TypeError` and CI went red with no change on our side.
+- **Remove when:** a FastAPI release calls `get_logger` with keyword arguments; then drop the pin and re-run CI.
