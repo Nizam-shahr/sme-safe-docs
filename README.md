@@ -1,43 +1,122 @@
 # SafeDocs
 
-Privacy-first AI workspace for small businesses.
+**A privacy-first AI workspace for small businesses, with governance, risk and compliance built in.**
 
-Staff ask questions about company documents and draft emails, summaries, proposals and memos from company templates, while every request respects company policy and roles. Access is enforced in the database, personal data is masked before any AI model sees it, and every request is audited. SafeDocs drafts; people send.
+Staff ask questions about company documents and get cited answers, and use AI to draft emails, summaries, proposals and memos from company templates. Every request respects company policy and each person's role: access is enforced in the database, personal data is masked before any AI model sees it, and every action is audited. SafeDocs drafts; people send.
 
-> Status: in development. See `docs/ROADMAP.md`.
+> **Status: in active development.** The repository foundations are in place and the core is being built day by day against a public roadmap ([docs/ROADMAP.md](docs/ROADMAP.md)). The screens below are design mockups of the planned interface, not screenshots of the running app yet.
 
-## Backend development
+---
 
-Requires Python 3.12. From `backend/`:
+## The problem
 
-```sh
-py -3.12 -m venv .venv            # Windows; use python3.12 elsewhere
-.venv/Scripts/python -m pip install -e ".[dev]"   # .venv/bin/... on macOS/Linux
+AI assistants such as Microsoft 365 Copilot answer from whatever files a user can already open. In most small and medium-sized enterprises (SMEs), those permissions are messy: folders shared with "everyone", HR and payroll files in general areas, nobody owning or reviewing documents. Microsoft identifies oversharing as one of the most common risks when deploying Copilot, and its fixes (Purview, SharePoint Advanced Management, data-loss-prevention policies) assume an IT or compliance team that most SMEs do not have.
+
+SafeDocs takes the opposite approach: **it does not trust existing permissions.** A document only becomes usable by the AI after it has been labelled and approved, and the rules come from a policy pack that describes the business.
+
+## What SafeDocs does
+
+| Capability | How |
+|---|---|
+| **Cited answers from company documents** | Retrieval-augmented generation over approved documents only; every answer links to its sources. |
+| **AI workspace** | Draft email, summarise, rewrite, proposal and memo, using role-scoped company templates. Outputs are always drafts for human review. |
+| **Policy packs** | A YAML file per business (roles, document types, sensitive data, task rules). One engine, many sectors: food retail, care homes, accountancy. |
+| **Suggested labels with human approval** | Uploaded documents get suggested sensitivity and role labels; a manager approves or corrects them before they become searchable. |
+| **Access enforced in the database** | PostgreSQL row-level security (RLS). Even a successful prompt injection cannot retrieve documents the user's role may not see. |
+| **Personal data masking** | Microsoft Presidio masks names, contact details, NI numbers and bank details before anything reaches a model; originals sit in an encrypted vault. |
+| **Task rules** | Requests are checked against policy *before* any model call, e.g. only finance may summarise payroll. Blocked requests never reach the model. |
+| **Audit log** | Who did what, what was retrieved, which model answered, cost and outcome. No prompt text or personal data is stored. |
+| **Security testing** | An automated suite of prompt-injection and data-leak attacks runs in CI. |
+
+## Screens (design mockups)
+
+| Sign in | Ask documents |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.png) | ![Ask documents with cited sources and a refused request](docs/screenshots/02-ask-documents.png) |
+
+| AI workspace: memo from a template | Documents |
+|---|---|
+| ![AI workspace drafting a memo](docs/screenshots/03-ai-workspace.png) | ![Document upload and status](docs/screenshots/04-documents.png) |
+
+| Review suggested labels | Audit log |
+|---|---|
+| ![Label review](docs/screenshots/05-review-labels.png) | ![Audit log](docs/screenshots/06-audit-log.png) |
+
+All names and data shown belong to **Brindley Bakeries Ltd**, a fictional company created for this project.
+
+## How a request flows
+
+```mermaid
+flowchart LR
+    U[Staff member] -->|question or task| A[FastAPI]
+    A --> M[Mask personal data<br/>Presidio]
+    M --> P{Task allowed<br/>for this role?}
+    P -- no --> B[Blocked, reason shown<br/>and audited]
+    P -- yes --> R[Retrieve approved chunks<br/>Postgres + pgvector + RLS]
+    R --> L[LLM provider<br/>Ollama / Foundry / Fake]
+    L --> X[Restore only what<br/>the role may see]
+    X --> D[Answer with sources<br/>or draft for review]
+    D --> G[(Audit log)]
 ```
 
-Checks (all must pass before committing):
+## Research angle
 
-```sh
-ruff check
-ruff format --check
-mypy --strict app
-vulture app --min-confidence 80
-pytest --cov=app --cov-fail-under=80
-bandit -c pyproject.toml -r app
-pip-audit
+SafeDocs is also a testbed for questions about policy enforcement around LLM systems:
+
+1. **Leakage under mislabelling.** When 5%, 10% and 20% of document labels are wrong, how much restricted content leaks into answers and drafts, with and without safeguards (masking, mandatory review of high-sensitivity labels)?
+2. **Enforcement layer vs model behaviour.** How many prompt-injection and exfiltration attacks are stopped by database-level access control and pre-model policy checks, compared with relying on the model's instructions alone?
+3. **Cost and quality of privacy.** What does masking and policy checking cost in latency and answer quality, comparing a local model (Ollama) with a hosted one?
+
+Results will be published in [docs/evaluation.md](docs/evaluation.md), generated by scripts rather than written by hand.
+
+## Tech stack
+
+- **Backend:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic
+- **Data:** PostgreSQL 16 with pgvector and row-level security
+- **Privacy:** Microsoft Presidio, encrypted PII vault
+- **AI:** provider interface with Ollama (local), Microsoft Foundry (hosted) and a fake provider for tests
+- **Frontend:** Next.js (App Router), TypeScript (strict), Tailwind CSS, shadcn/ui
+- **Quality:** pytest, Vitest, Playwright, ruff, mypy (strict), vulture, bandit, pip-audit, ESLint, Prettier, pre-commit, GitHub Actions
+- **Infrastructure:** Docker Compose; planned deployment on Azure Container Apps with Terraform
+
+## Getting started
+
+Requirements: Python 3.12, Node.js 20 or newer, Git. Docker Desktop is needed to run the full stack.
+
+```bash
+git clone https://github.com/Nizam-shahr/sme-safe-docs.git
+cd sme-safe-docs
+```
+
+**Backend**
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+uvicorn app.main:app --reload       # API docs at http://127.0.0.1:8000/docs
+```
+
+**Frontend**
+```bash
+cd frontend
+npm ci
+npm test
+npm run dev                         # http://localhost:3000
 ```
 
 ## Git hooks and CI
 
-Install the local Git hooks once, from the repo root (after the backend venv and `npm install` in `frontend/`):
+Install the local Git hooks once, from the repo root (after the backend venv and `npm ci` in `frontend/`):
 
-```sh
-backend/.venv/Scripts/pre-commit install
+```bash
+backend/.venv/Scripts/pre-commit install     # macOS/Linux: backend/.venv/bin/pre-commit install
 ```
 
 - On `git commit`: ruff, mypy, vulture, bandit, eslint, prettier and tsc, for the part of the repo you changed.
 - On `git push`: pytest (with coverage) and vitest.
-- GitHub Actions (`.github/workflows/ci.yml`) runs every backend and frontend check on each pull request and on `main`.
+- GitHub Actions runs every backend and frontend check on each pull request and on `main`; the exact steps are in [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 This repo expects LF line endings. On Windows, run `git config core.autocrlf false` in the repo before checking files out, or Prettier will reject CRLF files.
 
@@ -45,10 +124,19 @@ This repo expects LF line endings. On Windows, run `git config core.autocrlf fal
 
 Requires Docker Desktop. From the repo root:
 
-```sh
+```bash
 cp .env.example .env      # then change the passwords
 docker compose up --build
 ```
 
 - Web: http://localhost:3000 (the home page shows "API: ok" when the backend is reachable)
 - API: http://localhost:8000/health
+
+## Project structure
+
+```
+backend/        FastAPI app: auth, db (RLS), policy, ingest, labels, privacy, llm, retrieval, rag, workspace, templates, export, audit
+frontend/       Next.js app: login, ask, workspace, documents, review, audit
+policy_packs/   YAML policy packs per sector
+docs/           roadmap, decisions, architecture, threat model, evaluation, design system
+```
