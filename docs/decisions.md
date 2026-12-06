@@ -28,3 +28,12 @@ Record each design decision: date, decision, why, alternatives considered.
 - **Decision:** `opentelemetry-api<1.46` in the backend's runtime dependencies.
 - **Why:** opentelemetry-api 1.46.0 (released 2026-12-04) made `get_logger`'s `version` argument keyword-only. FastAPI 0.165.1 still passes it positionally, so every request fails with a `TypeError` and CI went red with no change on our side.
 - **Remove when:** a FastAPI release calls `get_logger` with keyword arguments; then drop the pin and re-run CI.
+
+## 2026-12-04: Models and first migration
+- **Decision:** SQLAlchemy 2 typed models in `app/db/models.py`; one hand-reviewed Alembic migration (`0001`) that enables pgvector and creates the five Day 6 tables. Alembic reads the owner connection from `MIGRATIONS_DATABASE_URL`, never from `alembic.ini`. Compose runs migrations in a one-shot `migrate` service, and `api` waits for it to finish successfully.
+- **Embedding size:** `vector(768)`, the native size of `nomic-embed-text` (Ollama) and a size Foundry's `text-embedding-3-*` models return when asked for 768 dimensions. Changing it later needs a migration and re-embedding.
+- **Safe defaults:** `label_status` defaults to `suggested` and a CHECK constraint allows only `suggested | approved | rejected`; `allowed_roles` defaults to an empty array, so a row nobody has labelled is visible to no role once RLS arrives (Day 7). `audit_log.task_type` is limited to the six task types. `audit_log.template_id` has no foreign key yet because the `templates` table arrives with the workspace tasks.
+- **Why a migrate service:** only that container gets the owner credentials; the running API does not.
+- **Local access:** Postgres is published on `127.0.0.1:5432` only, for host migrations and tests. Connection URLs use `127.0.0.1`, not `localhost`: on this Windows setup psycopg tries IPv6 first and each connection stalls for about two minutes.
+- **Tests:** unit tests on the model metadata; integration tests run `alembic upgrade head`, `alembic check`, the label rules and `downgrade base` against `TEST_DATABASE_URL`, skipped when it is unset. `alembic check` does not compare CHECK constraints or server defaults, so those are tested directly.
+- **Alternatives:** running migrations in the API container at startup (rejected: the API would hold owner credentials); `vector(1536)` for OpenAI-size embeddings (rejected: the local model is 768).

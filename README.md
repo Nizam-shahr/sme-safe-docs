@@ -131,6 +131,16 @@ docker compose up --build
 
 - Web: http://localhost:3000 (the home page shows "API: ok" when the backend is reachable)
 - API: http://localhost:8000/health
+- Database migrations run automatically: a one-shot `migrate` service applies `alembic upgrade head` as the owner role before the API starts.
+
+**Migration integration tests** need a throwaway database (the tests drop every table in it). With the stack running:
+
+```bash
+docker compose exec db createdb -U safedocs_owner safedocs_test
+# then set TEST_DATABASE_URL (see .env.example) and run pytest in backend/
+```
+
+Without `TEST_DATABASE_URL` those tests are skipped; CI always runs them against its own Postgres.
 
 ## Project structure
 
