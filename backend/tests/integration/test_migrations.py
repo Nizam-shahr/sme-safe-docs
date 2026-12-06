@@ -1,45 +1,12 @@
-"""Run the Alembic migrations against a real Postgres + pgvector database.
-
-Skipped unless TEST_DATABASE_URL points at a throwaway database: the tests drop
-and recreate every table in it.
-"""
-
-import os
-from collections.abc import Iterator
-from pathlib import Path
+"""Run the Alembic migrations against a real Postgres + pgvector database."""
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy import Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
-TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 TABLES = {"users", "documents", "chunks", "pii_vault", "audit_log"}
-
-pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL not set")
-
-
-@pytest.fixture(scope="module")
-def alembic_config() -> Iterator[Config]:
-    assert TEST_DATABASE_URL is not None
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setenv("MIGRATIONS_DATABASE_URL", TEST_DATABASE_URL)
-        config = Config(str(ALEMBIC_INI))
-        command.downgrade(config, "base")
-        command.upgrade(config, "head")
-        yield config
-        command.downgrade(config, "base")
-
-
-@pytest.fixture(scope="module")
-def engine(alembic_config: Config) -> Iterator[Engine]:
-    assert TEST_DATABASE_URL is not None
-    engine = create_engine(TEST_DATABASE_URL)
-    yield engine
-    engine.dispose()
-
 
 INSERT_DOCUMENT = text(
     "INSERT INTO documents (title, source_path, doc_type, sensitivity)"

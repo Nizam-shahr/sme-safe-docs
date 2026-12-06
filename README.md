@@ -131,16 +131,11 @@ docker compose up --build
 
 - Web: http://localhost:3000 (the home page shows "API: ok" when the backend is reachable)
 - API: http://localhost:8000/health
-- Database migrations run automatically: a one-shot `migrate` service applies `alembic upgrade head` as the owner role before the API starts.
+- On the first start (empty data volume), `db/init/10-bootstrap.sh` runs once as the Postgres superuser. It creates `safedocs_owner` (owns the tables, runs migrations) and `safedocs_app` (used by the API), neither a superuser nor able to bypass row-level security, enables pgvector, and creates the test database named in `POSTGRES_TEST_DB`.
+- Database migrations run automatically: a one-shot `migrate` service applies `alembic upgrade head` as `safedocs_owner` before the API starts.
+- After changing database passwords in `.env`, or when upgrading from a stack created before the bootstrap existed, recreate the database with `docker compose down -v` (this deletes all local data).
 
-**Migration integration tests** need a throwaway database (the tests drop every table in it). With the stack running:
-
-```bash
-docker compose exec db createdb -U safedocs_owner safedocs_test
-# then set TEST_DATABASE_URL (see .env.example) and run pytest in backend/
-```
-
-Without `TEST_DATABASE_URL` those tests are skipped; CI always runs them against its own Postgres.
+**Database integration tests** use the throwaway test database (they drop every table in it). Set `TEST_DATABASE_URL` and `TEST_APP_DATABASE_URL` (see `.env.example`) and run pytest in `backend/`. Without them those tests are skipped; CI always runs them against its own Postgres.
 
 ## Project structure
 

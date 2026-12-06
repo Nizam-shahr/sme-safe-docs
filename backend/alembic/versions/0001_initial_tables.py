@@ -117,4 +117,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     for table in ("audit_log", "pii_vault", "chunks", "documents", "users"):
         op.drop_table(table)
-    op.execute("DROP EXTENSION IF EXISTS vector")
+    # The vector extension stays: db/init/10-bootstrap.sh created it as superuser,
+    # and safedocs_owner may not drop it.
