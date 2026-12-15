@@ -9,11 +9,13 @@ description = "SafeDocs API: privacy-first AI workspace for SMEs"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "argon2-cffi>=23.1",
     "fastapi>=0.115",
     # FastAPI 0.165.1 crashes on opentelemetry-api 1.46 (get_logger version became keyword-only).
     "opentelemetry-api<1.46",
     "pgvector>=0.3",
     "psycopg[binary]>=3.2",
+    "pyjwt>=2.9",
     "sqlalchemy>=2.0",
     "uvicorn>=0.30",
 ]
@@ -46,8 +48,8 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "N", "SIM", "RUF"]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
-# pytest relies on plain assert statements.
-"tests/**" = ["S101"]
+# pytest relies on plain assert statements; fixtures use fixed fake passwords and secrets.
+"tests/**" = ["S101", "S105", "S106"]
 
 [tool.mypy]
 python_version = "3.12"
