@@ -135,6 +135,14 @@ docker compose up --build
 - Database migrations run automatically: a one-shot `migrate` service applies `alembic upgrade head` as `safedocs_owner` before the API starts.
 - After changing database passwords in `.env`, or when upgrading from a stack created before the bootstrap existed, recreate the database with `docker compose down -v` (this deletes all local data).
 
+**Demo users.** Seed one user per role (`staff`, `hr`, `finance`, `management`, all `@brindley.example`) with the shared password from `SEED_DEMO_PASSWORD`:
+
+```bash
+docker compose run --rm migrate python -m app.db.seed
+```
+
+Then `POST /auth/login` with `{"email": "hr@brindley.example", "password": "..."}` returns a JWT carrying the user's roles.
+
 **Database integration tests** use the throwaway test database (they drop every table in it). Set `TEST_DATABASE_URL` and `TEST_APP_DATABASE_URL` (see `.env.example`) and run pytest in `backend/`. Without them those tests are skipped; CI always runs them against its own Postgres.
 
 ## Project structure

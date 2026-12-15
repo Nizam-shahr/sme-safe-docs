@@ -32,12 +32,19 @@ services:
     command: ["alembic", "upgrade", "head"]
     environment:
       MIGRATIONS_DATABASE_URL: postgresql+psycopg://safedocs_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Only for `docker compose run --rm migrate python -m app.db.seed`.
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
 
   api:
     build: ./backend
+    environment:
+      # The API connects only as safedocs_app, so every read goes through RLS.
+      DATABASE_URL: postgresql+psycopg://safedocs_app:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-60}
     depends_on:
       migrate:
         condition: service_completed_successfully
