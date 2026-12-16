@@ -1,0 +1,95 @@
+# Policy pack: Brindley Bakeries Ltd (fictional food retailer, Birmingham).
+# Written for SafeDocs; no real company's policies are copied here.
+#
+# document_types give the labels SafeDocs suggests on upload (sensitivity, roles)
+# and the keywords that point to each type. A manager approves or corrects every
+# suggestion before a document becomes searchable.
+version: 1
+
+company:
+  name: Brindley Bakeries Ltd
+  sector: food_retail
+
+roles:
+  - id: staff
+    description: Bakery and shop staff
+  - id: hr
+    description: People team (recruitment, absence, contracts)
+  - id: finance
+    description: Accounts, payroll and suppliers
+  - id: management
+    description: Directors and shop managers
+
+# Lowest to highest.
+sensitivity_levels: [public, internal, confidential, restricted]
+
+document_types:
+  - id: staff_notice
+    description: Notices and announcements for everyone
+    default_sensitivity: internal
+    default_roles: [staff, hr, finance, management]
+    keywords: [all staff, notice, announcement, rota, opening hours]
+
+  - id: hr_policy
+    description: Staff handbook and HR policies
+    default_sensitivity: internal
+    default_roles: [staff, hr, management]
+    keywords: [leave, holiday, sickness, absence, parental, grievance, disciplinary, handbook]
+
+  - id: food_safety
+    description: Food safety and hygiene procedures
+    default_sensitivity: internal
+    default_roles: [staff, management]
+    keywords: [HACCP, allergen, temperature log, hygiene, food safety, cleaning schedule]
+
+  - id: employee_record
+    description: Contracts, appraisals and personal details of individual staff
+    default_sensitivity: restricted
+    default_roles: [hr, management]
+    keywords: [contract of employment, appraisal, right to work, emergency contact, national insurance]
+
+  - id: payroll
+    description: Payroll summaries, payslips and pay rates
+    default_sensitivity: restricted
+    default_roles: [finance, management]
+    keywords: [payroll, payslip, salary, wages, PAYE, tax code, pension contribution]
+
+  - id: financial_report
+    description: Budgets, forecasts and management accounts
+    default_sensitivity: confidential
+    default_roles: [finance, management]
+    keywords: [budget, forecast, profit, loss, cash flow, VAT, balance sheet]
+
+  - id: supplier_contract
+    description: Supplier agreements, purchase terms and price lists
+    default_sensitivity: confidential
+    default_roles: [finance, management]
+    keywords: [supplier, purchase order, terms and conditions, delivery schedule, price list]
+
+  - id: board_memo
+    description: Board papers, minutes and strategy memos
+    default_sensitivity: confidential
+    default_roles: [management]
+    keywords: [board, directors, minutes, strategy, acquisition]
+
+# Personal data to mask before any text reaches a model.
+sensitive_data:
+  # Detectors built into Presidio.
+  entities: [PERSON, EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, CREDIT_CARD]
+  # UK-specific patterns. Scores and context words help Presidio rank matches.
+  patterns:
+    - entity: UK_NI_NUMBER
+      # Two prefix letters (D, F, I, Q, U, V never used; second letter never O),
+      # six digits, suffix A-D. Spaces between pairs are optional.
+      regex: '\b(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b'
+      score: 0.85
+      context: [national insurance, NI number, NINO]
+    - entity: UK_SORT_CODE
+      regex: '\b\d{2}-\d{2}-\d{2}\b'
+      score: 0.5
+      context: [sort code, bank, account]
+    - entity: UK_PHONE_NUMBER
+      # Mobiles (07xxx or +44 7xxx) and geographic numbers (01xx, 02x).
+      regex: '(?<![\d+])(?:\+44 ?|0)(?:7\d{3} ?\d{3} ?\d{3}|1\d{2,3} ?\d{3} ?\d{3,4}|2\d ?\d{4} ?\d{4})\b'
+      score: 0.6
+      context: [phone, mobile, tel, call]
