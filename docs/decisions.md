@@ -79,3 +79,10 @@ Record each design decision: date, decision, why, alternatives considered.
 - **Why words, not a tokenizer:** no dependency, works offline and in CI, and the local (Ollama) and hosted (Foundry) embedding models use different tokenizers anyway, so an exact count for one would be approximate for the other.
 - **Why pypdf and python-docx:** pure Python (python-docx needs `lxml`, which has wheels for the Docker image), permissive licences, and typed. PyMuPDF extracts layout better but is AGPL.
 - **Not yet:** loaded text is not masked here; masking (Day 13) happens before anything is stored or sent to a model. Uploads, size limits and file-type checks on content (not only the extension) come with the upload endpoint.
+
+## 2026-12-21: PII masking with Presidio
+- `privacy.Masker` wraps a Presidio `AnalyzerEngine` on spaCy `en_core_web_lg`, used everywhere (tests, CI, Docker) so masking behaves the same in every environment. The model is not on PyPI, so it is pinned as a direct URL to its 3.8.0 release wheel (`allow-direct-references` in hatch); pip-audit skips it because it is not on PyPI.
+- Entities come from the policy pack: built-in Presidio entities listed under `sensitive_data.entities`, plus one `PatternRecognizer` per pack regex (UK NI number, sort code, UK phone). Another business changes its pack, not the code.
+- Placeholders are typed and numbered per value (`<PERSON_1>`, `<PERSON_2>`); the same value always gets the same placeholder. Callers can pass a shared map so numbering stays consistent across all chunks of a document.
+- Presidio's own email recognizer drops addresses whose domain is not a public internet domain (e.g. `@company.local`, our fictional `@brindley.example`), and its domain check can download the public suffix list. It is replaced with a plain pattern recognizer that masks any address-shaped text: over-masking is safer than leaking.
+- Overlaps are resolved by highest score, then longest span. Originals are returned only in memory (`MaskedText.replacements`) for the encrypted vault (Day 14); nothing here logs text.
