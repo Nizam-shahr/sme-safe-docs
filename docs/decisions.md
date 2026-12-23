@@ -94,3 +94,12 @@ Record each design decision: date, decision, why, alternatives considered.
 - `key_version` (default 1) is stored per row and authenticated, so the key can be rotated later by re-encrypting rows; for now a row with an unknown version fails to decrypt.
 - Decryption failures (wrong key, tampering, moved rows, unknown version) raise `VaultDecryptionError` with no data in the message. They never fall back to placeholders or partial text.
 - Who may unmask is decided by Postgres: RLS + FORCE on `pii_vault`, and the app policy shows a row only if its chunk is visible (`EXISTS` on `chunks`, which is itself filtered by the chunks policy: matching roles and an approved document). Other roles get no rows, so their placeholders stay. The API has SELECT only; ingest (owner) writes.
+
+## 2026-12-23: Demo dataset and ingest command
+- The fictional Brindley Bakeries dataset lives in `data/demo/brindley`: 25 documents as reviewable `.md`/`.txt`, three of them (staff handbook, flour supply agreement, disciplinary letter) kept as Markdown in `docx_src/` and built into `.docx` by `app.ingest.docx_build` before ingest, so the Word loader is exercised without committing binary files (the `.docx` are gitignored). Phone numbers use Ofcom's drama ranges and the IBAN is the documentation example.
+- `seeded_pii.yaml` lists every fake personal value; the leak test ingests the dataset and checks none of them appears in chunks, titles or source paths, including the `.docx` documents.
+- `backend/eval/ground_truth.yaml` holds each document's true doc type, sensitivity and roles for evaluation only. Ingest never reads it; a test checks `app/` does not refer to it.
+- Each document is masked as a whole with one placeholder map, then chunked, so a value near a chunk boundary is still masked and keeps one placeholder. Each chunk's vault rows hold only the originals its text uses. Titles are masked too (and are not restored).
+- Ingested documents are locked until labelling (Day 16): `suggested`, doc type `unclassified`, the pack's highest sensitivity, no allowed roles, on documents and chunks. Nobody can see them through the API.
+- `chunks.embedding` is now nullable (migration 0004): NULL means "not embedded yet" until the providers arrive (Day 18), rather than placeholder vectors that look real.
+- The command runs as the owner role (`MIGRATIONS_DATABASE_URL`), one transaction per file, skips files already ingested (same source path), and prints only file names and counts.

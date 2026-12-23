@@ -87,7 +87,8 @@ class Chunk(Base):
         ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
     )
     content_masked: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding: Mapped[list[float]] = mapped_column(VECTOR(EMBEDDING_DIM), nullable=False)
+    # NULL until the document is embedded; retrieval skips such chunks.
+    embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIM))
     allowed_roles: Mapped[list[str]] = _roles()
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
 
