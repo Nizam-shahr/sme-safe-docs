@@ -24,6 +24,7 @@ SETTINGS = Settings(
     database_url="unused: sessions come from the app_engine fixture",
     jwt_secret="role-context-test-secret-at-least-32-chars",
     jwt_expires_minutes=60,
+    pii_vault_key=bytes(32),
 )
 INSERT_DOCUMENT = text(
     "INSERT INTO documents (title, source_path, doc_type, sensitivity, allowed_roles,"
@@ -98,7 +99,9 @@ def test_missing_token_is_rejected(client: TestClient) -> None:
     [
         "not-a-jwt",
         _token(["finance"], now=datetime.now(UTC) - timedelta(hours=2)),
-        _token(["finance"], Settings("unused", "a-different-secret-of-32-characters!!", 60)),
+        _token(
+            ["finance"], Settings("unused", "a-different-secret-of-32-characters!!", 60, bytes(32))
+        ),
     ],
     ids=["garbage", "expired", "wrong-secret"],
 )

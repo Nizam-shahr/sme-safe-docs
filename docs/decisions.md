@@ -86,3 +86,11 @@ Record each design decision: date, decision, why, alternatives considered.
 - Placeholders are typed and numbered per value (`<PERSON_1>`, `<PERSON_2>`); the same value always gets the same placeholder. Callers can pass a shared map so numbering stays consistent across all chunks of a document.
 - Presidio's own email recognizer drops addresses whose domain is not a public internet domain (e.g. `@company.local`, our fictional `@brindley.example`), and its domain check can download the public suffix list. It is replaced with a plain pattern recognizer that masks any address-shaped text: over-masking is safer than leaking.
 - Overlaps are resolved by highest score, then longest span. Originals are returned only in memory (`MaskedText.replacements`) for the encrypted vault (Day 14); nothing here logs text.
+
+## 2026-12-21: Encrypted PII vault
+- **AES-256-GCM over Fernet, because of row binding.** Both come from `cryptography`. GCM takes associated data, so each value is bound to its row (`key_version:chunk_id:placeholder`): a ciphertext copied onto another chunk or placeholder fails to decrypt. Fernet (AES-128-CBC + HMAC) has no associated data, so a value could be moved between rows unnoticed.
+- A fresh random 12-byte nonce (`os.urandom`) for every encryption, stored in its own `nonce` column next to the ciphertext. A nonce is never reused with the same key; reuse would break GCM.
+- `PII_VAULT_KEY` is base64 of exactly 32 bytes. Settings parse it, and the API checks settings in its startup lifespan, so a missing or malformed key stops the app from starting. Error messages never include the key.
+- `key_version` (default 1) is stored per row and authenticated, so the key can be rotated later by re-encrypting rows; for now a row with an unknown version fails to decrypt.
+- Decryption failures (wrong key, tampering, moved rows, unknown version) raise `VaultDecryptionError` with no data in the message. They never fall back to placeholders or partial text.
+- Who may unmask is decided by Postgres: RLS + FORCE on `pii_vault`, and the app policy shows a row only if its chunk is visible (`EXISTS` on `chunks`, which is itself filtered by the chunks policy: matching roles and an approved document). Other roles get no rows, so their placeholders stay. The API has SELECT only; ingest (owner) writes.

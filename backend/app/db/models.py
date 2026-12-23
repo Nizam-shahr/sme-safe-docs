@@ -104,6 +104,8 @@ class PiiVault(Base):
     )
     placeholder: Mapped[str] = mapped_column(Text, nullable=False)
     original_value_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    key_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
 
 
 class AuditLog(Base):

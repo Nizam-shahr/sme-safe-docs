@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -10,6 +11,7 @@ SETTINGS = Settings(
     database_url="postgresql+psycopg://unused",
     jwt_secret="test-secret-that-is-at-least-32-characters",
     jwt_expires_minutes=60,
+    pii_vault_key=bytes(32),
 )
 
 
@@ -34,7 +36,7 @@ def test_expired_token_is_rejected() -> None:
 
 
 def test_token_signed_with_another_secret_is_rejected() -> None:
-    other = Settings(SETTINGS.database_url, "another-secret-that-is-32-characters-long", 60)
+    other = replace(SETTINGS, jwt_secret="another-secret-that-is-32-characters-long")
     with pytest.raises(jwt.InvalidSignatureError):
         decode_access_token(create_access_token(7, ["hr"], other), SETTINGS)
 
@@ -49,7 +51,7 @@ def test_tampered_roles_are_rejected() -> None:
 def test_unsigned_token_is_rejected() -> None:
     unsigned = jwt.encode(
         {"sub": "7", "roles": ["finance"], "exp": datetime.now(UTC) + timedelta(hours=1)},
-        key=None,
+        key="",  # PyJWT's "none" algorithm treats an empty key as no key
         algorithm="none",
     )
     with pytest.raises(jwt.InvalidTokenError):

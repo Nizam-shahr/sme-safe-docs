@@ -18,6 +18,7 @@ SETTINGS = Settings(
     database_url="unused: sessions come from the app_engine fixture",
     jwt_secret="integration-test-secret-at-least-32-chars",
     jwt_expires_minutes=60,
+    pii_vault_key=bytes(32),
 )
 
 
@@ -76,7 +77,9 @@ def test_missing_fields_are_a_validation_error(client: TestClient) -> None:
 
 
 def test_real_session_connects_as_safedocs_app(app_engine: Engine) -> None:
-    settings = Settings(app_engine.url.render_as_string(hide_password=False), "z" * 32, 60)
+    settings = Settings(
+        app_engine.url.render_as_string(hide_password=False), "z" * 32, 60, bytes(32)
+    )
     for session in get_session(settings):
         assert session.scalar(text("SELECT current_user")) == "safedocs_app"
 

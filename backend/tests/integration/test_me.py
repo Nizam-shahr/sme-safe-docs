@@ -18,6 +18,7 @@ SETTINGS = Settings(
     database_url="unused: sessions come from the app_engine fixture",
     jwt_secret="me-endpoint-test-secret-at-least-32-chars",
     jwt_expires_minutes=60,
+    pii_vault_key=bytes(32),
 )
 
 
