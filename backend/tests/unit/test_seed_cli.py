@@ -26,6 +26,7 @@ def test_seed_refuses_a_missing_or_short_password(
 def test_get_settings_reads_the_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", OWNER_URL)
     monkeypatch.setenv("JWT_SECRET", "y" * 40)
+    monkeypatch.setenv("PII_VAULT_KEY", "A" * 43 + "=")
     get_settings.cache_clear()
     try:
         assert get_settings().jwt_secret == "y" * 40

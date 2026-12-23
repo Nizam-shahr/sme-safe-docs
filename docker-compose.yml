@@ -45,6 +45,7 @@ services:
       DATABASE_URL: postgresql+psycopg://safedocs_app:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-60}
+      PII_VAULT_KEY: ${PII_VAULT_KEY:?set PII_VAULT_KEY in .env}
     depends_on:
       migrate:
         condition: service_completed_successfully
