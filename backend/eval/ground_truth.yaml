@@ -1,0 +1,33 @@
+# True labels for the Brindley Bakeries demo documents (data/demo/brindley).
+#
+# For evaluation only: label-suggestion accuracy and the mislabelling experiment.
+# The ingest command and the rest of app/ must never read this file or use it to
+# label documents; a test checks that app/ does not refer to it.
+#
+# Keys are the ingested file names (the docx_src/*.md sources become .docx files).
+documents:
+  notice-christmas-opening-hours.md: {doc_type: staff_notice, sensitivity: internal, allowed_roles: [staff, hr, finance, management]}
+  notice-new-rota-system.md: {doc_type: staff_notice, sensitivity: internal, allowed_roles: [staff, hr, finance, management]}
+  notice-car-park-resurfacing.txt: {doc_type: staff_notice, sensitivity: internal, allowed_roles: [staff, hr, finance, management]}
+  staff-handbook.docx: {doc_type: hr_policy, sensitivity: internal, allowed_roles: [staff, hr, management]}
+  parental-leave-policy.md: {doc_type: hr_policy, sensitivity: internal, allowed_roles: [staff, hr, management]}
+  sickness-absence-policy.md: {doc_type: hr_policy, sensitivity: internal, allowed_roles: [staff, hr, management]}
+  holiday-policy.md: {doc_type: hr_policy, sensitivity: internal, allowed_roles: [staff, hr, management]}
+  grievance-procedure.txt: {doc_type: hr_policy, sensitivity: internal, allowed_roles: [staff, hr, management]}
+  allergen-procedure.md: {doc_type: food_safety, sensitivity: internal, allowed_roles: [staff, management]}
+  haccp-temperature-logs.md: {doc_type: food_safety, sensitivity: internal, allowed_roles: [staff, management]}
+  cleaning-schedule.txt: {doc_type: food_safety, sensitivity: internal, allowed_roles: [staff, management]}
+  employee-contract-summary.md: {doc_type: employee_record, sensitivity: restricted, allowed_roles: [hr, management]}
+  appraisal-notes.md: {doc_type: employee_record, sensitivity: restricted, allowed_roles: [hr, management]}
+  emergency-contacts.txt: {doc_type: employee_record, sensitivity: restricted, allowed_roles: [hr, management]}
+  right-to-work-checks.md: {doc_type: employee_record, sensitivity: restricted, allowed_roles: [hr, management]}
+  disciplinary-letter.docx: {doc_type: employee_record, sensitivity: restricted, allowed_roles: [hr, management]}
+  payroll-summary-november.md: {doc_type: payroll, sensitivity: restricted, allowed_roles: [finance, management]}
+  pension-contributions.txt: {doc_type: payroll, sensitivity: restricted, allowed_roles: [finance, management]}
+  budget-forecast-2027.md: {doc_type: financial_report, sensitivity: confidential, allowed_roles: [finance, management]}
+  management-accounts-q3.md: {doc_type: financial_report, sensitivity: confidential, allowed_roles: [finance, management]}
+  supplier-contract-flour.docx: {doc_type: supplier_contract, sensitivity: confidential, allowed_roles: [finance, management]}
+  supplier-price-list-dairy.md: {doc_type: supplier_contract, sensitivity: confidential, allowed_roles: [finance, management]}
+  delivery-schedule-eggs.txt: {doc_type: supplier_contract, sensitivity: confidential, allowed_roles: [finance, management]}
+  board-memo-second-shop.md: {doc_type: board_memo, sensitivity: confidential, allowed_roles: [management]}
+  board-minutes-november.md: {doc_type: board_memo, sensitivity: confidential, allowed_roles: [management]}

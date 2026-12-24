@@ -1,0 +1,54 @@
+# Every fictional personal value written into the Brindley Bakeries demo documents.
+# All people and numbers are invented for SafeDocs. Phone numbers use
+# Ofcom's ranges reserved for drama (07700 900xxx, 0121 496 0xxx) and the IBAN is
+# the standard documentation example, so none of them reach a real person.
+#
+# The leak test ingests this folder and checks that none of these values appear in
+# the stored chunks, titles or source paths.
+people:
+  - Sarah Thompson
+  - James Patel
+  - Emily Clarke
+  - Mohammed Rahman
+  - Olivia Bennett
+  - Daniel Hughes
+  - Linda Thompson
+  - Arjun Patel
+  - Robert Clarke
+  - Ayesha Rahman
+  - Priya Shah
+  - Grace Adeyemi
+  - Hannah Lowe
+  - Tom Whitfield
+  - Neil Garside
+  - Helen Marsh
+ni_numbers:
+  - AB 12 34 56 C
+  - CE 23 45 67 A
+  - HK 34 56 78 D
+  - ML 56 78 90 A
+  - PR 67 89 01 B
+  - JH 45 67 89 B
+sort_codes:
+  - 40-11-62
+  - 20-45-77
+  - 30-90-12
+  - 60-83-71
+  - 08-90-01
+emails:
+  - sarah.thompson@brindley.example
+  - priya.shah@brindley.example
+  - grace.adeyemi@brindley.example
+  - neil.garside@valevalley.example
+  - helen.marsh@millbrook.example
+phones:
+  - 07700 900123
+  - 07700 900124
+  - 07700 900346
+  - 07700 900457
+  - 07700 900568
+  - 0121 496 0101
+  - 0121 496 0456
+  - 0121 496 0789
+ibans:
+  - GB33BUKB20201555555555
